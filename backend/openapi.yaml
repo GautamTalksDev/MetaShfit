@@ -1,0 +1,209 @@
+openapi: 3.0.3
+info:
+  title: MetaShift API
+  description: ObserverShift system intelligence layer – health, conflicts, telemetry, demo, incidents, agent.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3001
+    description: Local
+
+paths:
+  /api/v1/health/ping:
+    get:
+      summary: Health ping
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  app: { type: string, example: MetaShift }
+
+  /api/v1/health/overall:
+    get:
+      summary: Overall health and systems
+      parameters:
+        - name: X-Tenant-ID
+          in: header
+          required: false
+          schema: { type: string, default: default }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  app: { type: string }
+                  overall_health: { type: number, nullable: true }
+                  active_conflicts_count: { type: integer }
+                  systems: { type: array, items: { $ref: '#/components/schemas/System' } }
+                  recent_events: { type: array }
+
+  /api/v1/health/topology:
+    get:
+      summary: Topology nodes and edges
+      parameters:
+        - name: X-Tenant-ID
+          in: header
+          required: false
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  app: { type: string }
+                  nodes: { type: array, items: { $ref: '#/components/schemas/TopologyNode' } }
+                  edges: { type: array }
+
+  /api/v1/conflicts/active:
+    get:
+      summary: List active conflicts
+      parameters:
+        - name: X-Tenant-ID
+          in: header
+          required: false
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  app: { type: string }
+                  conflicts: { type: array }
+
+  /api/v1/conflicts/{id}/resolve:
+    post:
+      summary: Resolve a conflict
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: X-Tenant-ID
+          in: header
+          required: false
+          schema: { type: string }
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional idempotency key for safe retries
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                resolution: { type: object }
+      responses:
+        '200':
+          description: Conflict resolved
+        '409':
+          description: Conflict already resolved
+        '429':
+          description: Too many requests (rate limit)
+
+  /api/v1/demo/start:
+    post:
+      summary: Start scripted demo
+      responses:
+        '200':
+          description: Demo started
+
+  /api/v1/demo/stop:
+    post:
+      summary: Stop demo
+      responses:
+        '200':
+          description: Demo stopped
+
+  /api/v1/demo/status:
+    get:
+      summary: Demo status and current phase
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  app: { type: string }
+                  running: { type: boolean }
+                  phase: { type: string, nullable: true }
+                  phaseLabel: { type: string, nullable: true }
+
+  /api/v1/incidents/{id}/replay:
+    get:
+      summary: Get incident replay (conflict, events, resolution, verification)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: X-Tenant-ID
+          in: header
+          required: false
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '404':
+          description: Incident not found
+
+  /api/v1/agent/session/start:
+    post:
+      summary: Start agent realtime session (opt-in)
+      responses:
+        '200':
+          description: Session started
+
+  /api/v1/agent/session/stop:
+    post:
+      summary: Stop agent session
+      responses:
+        '200':
+          description: Session stopped
+
+  /api/v1/agent/session/status:
+    get:
+      summary: Agent session status
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  app: { type: string }
+                  active: { type: boolean }
+
+components:
+  schemas:
+    System:
+      type: object
+      properties:
+        component: { type: string }
+        status: { type: string, enum: [ok, degraded, error] }
+        healthScore: { type: number }
+        load: { type: number, nullable: true }
+    TopologyNode:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        kind: { type: string }

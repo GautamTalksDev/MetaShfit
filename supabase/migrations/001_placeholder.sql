@@ -1,0 +1,2 @@
+-- MetaShift / ObserverShift schema will go here.
+-- Privacy: telemetry only; no user content, screen data, camera/mic, or PII.

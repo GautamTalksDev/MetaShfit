@@ -1,0 +1,48 @@
+# MetaShift – Render blueprint
+# Deploy: Connect this repo in Render and use "Blueprint" to create both services.
+# Set environment variables in the Render dashboard for each service.
+
+services:
+  # Backend API + WebSocket
+  - type: web
+    name: metashift-backend
+    runtime: node
+    region: oregon
+
+    buildCommand: npm ci
+    startCommand: npm start
+
+    rootDir: backend
+
+    healthCheckPath: /health
+
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Render sets PORT automatically. Add in dashboard: SUPABASE_URL, SUPABASE_SERVICE_KEY, SUPABASE_JWT_SECRET, CORS_ORIGIN
+      # Optional: GEMINI_API_KEY
+
+  # Frontend (static site) – set VITE_BACKEND_URL in dashboard after backend deploys
+  - type: web
+    name: metashift-frontend
+    runtime: static
+    region: oregon
+
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+
+    rootDir: frontend
+
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+    # Set in Render dashboard: VITE_BACKEND_URL (e.g. https://metashift-backend.onrender.com), VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY
+    envVars:
+      - key: VITE_BACKEND_URL
+        sync: false
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false

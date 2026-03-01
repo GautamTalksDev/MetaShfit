@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+
+# Env (never commit secrets or templates with placeholders)
+.env
+.env.local
+.env.*.local
+.env.example
+.env*.example
+
+# Build / output
+dist/
+build/
+coverage/
+.cache/
+*.log
+npm-debug.log*
+
+# Cursor
+.cursor/
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Supabase
+supabase/.branches
+supabase/.temp
+
+# Vercel
+.vercel
+
+# Test / tooling
+*.lcov
+.env.test
+.env.test.*
